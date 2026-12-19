@@ -18,8 +18,8 @@ services:
     ports:
       - "${AGH_WEB_PORT:-3000}:3000/tcp"
       - "${AGH_HTTP_PORT:-8080}:80/tcp"
-      - "${AGH_DNS_PORT:-5353}:53/tcp"
-      - "${AGH_DNS_PORT:-5353}:53/udp"
+      - "${AGH_DNS_PORT:-5853}:53/tcp"
+      - "${AGH_DNS_PORT:-5853}:53/udp"
     volumes:
       - ${AGH_DATA_DIR:-./data}/work:/opt/adguardhome/work
       - ${AGH_DATA_DIR:-./data}/conf:/opt/adguardhome/conf

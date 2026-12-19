@@ -16,8 +16,18 @@ scripts/build.sh                          # latest AdGuard Home -> adguardhome-a
 scripts/build.sh --version v0.107.80      # pin a release
 scripts/build.sh --tag my/agh:test        # custom tag(s), repeatable
 scripts/build.sh --print-version          # just resolve and print the version
+scripts/build.sh --no-dist                # skip the ./dist export
 IMAGE=my/adguardhome-armv5 scripts/build.sh
 ```
+
+Every local build (not `--push`) also exports the image to `./dist/` (gitignored) as a `docker save` tarball, ready to upload to a router before anything is published:
+
+```
+dist/<basename of IMAGE>-<version>.tar          # e.g. dist/adguardhome-armv5-v1.0.2.tar (~40 MB), contains all built tags
+dist/<basename of IMAGE>-<version>.tar.sha256   # sha256sum format; check with: (cd dist && shasum -a 256 -c *.sha256)
+```
+
+Set `DIST_DIR=/path` to export elsewhere. A rebuild of the same version overwrites the file. Load it back locally with `docker load -i dist/adguardhome-armv5-v1.0.2.tar`.
 
 Plain Docker works too (the Dockerfile resolves `latest` itself):
 
@@ -64,8 +74,8 @@ tests/run.sh test_entrypoint.sh       # single file
 | File | Covers |
 |---|---|
 | `test_entrypoint.sh` | env → flag mapping, log level validation, dir creation/permissions (host only, fast) |
-| `test_scripts.sh` | `build.sh`/`publish.sh` with a stub `docker`: refuse to be sourced (bash, zsh) without leaking shell options, normal execution (host only, fast) |
-| `test_build.sh` | `scripts/build.sh` default/latest/pinned/invalid versions, platform, image size, plain `docker build`. Builds `adguardhome-armv5:test` used by later tests |
+| `test_scripts.sh` | `build.sh`/`publish.sh` with a stub `docker`: refuse to be sourced (bash, zsh) without leaking shell options, normal execution, `./dist` export naming/options (host only, fast) |
+| `test_build.sh` | `scripts/build.sh` default/latest/pinned/invalid versions, platform, image size, `./dist` tarball round trip (checksum, `docker load`, run), plain `docker build`. Builds `adguardhome-armv5:test` used by later tests |
 | `test_runtime.sh` | install wizard API, setup via `/control/install/configure`, authenticated `/control/status`, DNS resolution |
 | `test_env.sh` | custom work/conf dirs, `info`/`debug`/invalid log levels in a real container |
 | `test_compose.sh` | `compose.yaml` builds and serves the wizard with data on bind mounts |
@@ -85,11 +95,10 @@ The pushed image is a single-platform `linux/arm/v5` image.
 
 ## Deploying to MikroTik RouterOS
 
-RouterOS containers (the `container` package) can pull from a registry or import an image tarball. To create a tarball:
+RouterOS containers (the `container` package) can pull from a registry or import an image tarball. For manual deployment, build locally and take the tarball from `./dist/`:
 
 ```bash
-scripts/build.sh
-docker save --platform linux/arm/v5 -o adguardhome-armv5.tar adguardhome-armv5:latest
+./scripts/build.sh                         # -> dist/adguardhome-armv5-<version>.tar
 ```
 
 Then upload the tar to the router, define mounts for `/opt/adguardhome/work` and `/opt/adguardhome/conf`, optional envs (`AGH_LOG_LEVEL`, `TZ`), and add the container. Refer to MikroTik's current container documentation (https://help.mikrotik.com/docs/display/ROS/Container) for the exact RouterOS commands for your version. Make sure the router's storage (ideally external disk) has room for the ~40 MB image plus AdGuard Home data.

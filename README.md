@@ -6,7 +6,8 @@ The official AdGuard Home image has no `linux/arm/v5` variant. This project pack
 ## Quick start
 
 ```bash
-scripts/build.sh                                  # builds adguardhome-armv5:<latest version> and :latest
+./scripts/build.sh                                # builds adguardhome-armv5:<latest version> and :latest,
+                                                  # exports dist/adguardhome-armv5-<version>.tar for manual router upload
 docker compose up --build                         # local run under emulation, wizard on http://localhost:3000
 IMAGE=docker.io/<user>/adguardhome-armv5 scripts/publish.sh   # push to a registry (after docker login)
 tests/run.sh                                      # test suite

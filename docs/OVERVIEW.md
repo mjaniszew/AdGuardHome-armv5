@@ -40,9 +40,10 @@ Exposed ports (same as upstream): 53 tcp/udp (DNS), 67/udp + 68/udp (DHCP), 80/t
 |---|---|
 | `Dockerfile` | multi-stage ARMv5 image build |
 | `docker/entrypoint.sh` | env → AdGuard Home flags, directory setup |
-| `scripts/build.sh` | build the image for `linux/arm/v5` (load locally or push) |
+| `scripts/build.sh` | build the image for `linux/arm/v5` (load locally + export tarball to `dist/`, or push) |
 | `scripts/publish.sh` | build and push `<version>` and `latest` tags to a registry |
 | `compose.yaml` | local development stack (runs the ARMv5 image under QEMU) |
+| `dist/` | build output: `docker save` tarballs + `.sha256` for manual router deployment (gitignored) |
 | `tests/` | bash test suite (`tests/run.sh`) exercising the real image |
 | `docs/DEVELOPMENT.md` | detailed development, testing, publishing and deployment guide |
 | `docs/tasks/`, `docs/plans/`, `docs/proof/` | task definitions, implementation plans, proof-of-work artefacts (gitignored) |
@@ -51,7 +52,7 @@ Exposed ports (same as upstream): 53 tcp/udp (DNS), 67/udp + 68/udp (DHCP), 80/t
 
 1. Tasks are described in `docs/tasks/`. For each task an implementation plan is written to `docs/plans/` and reviewed before implementation.
 2. Development is test-driven: add/extend a failing test in `tests/`, then implement until `tests/run.sh` passes.
-3. Build locally with `scripts/build.sh`, run interactively with `docker compose up --build` (emulated ARMv5 on x86/ARM64 hosts).
+3. Build locally with `scripts/build.sh` (also exports `dist/<name>-<version>.tar` for manual deployment to a router), run interactively with `docker compose up --build` (emulated ARMv5 on x86/ARM64 hosts).
 4. Proof of work (API responses, logs, screenshots) is written to `docs/proof/`.
 5. Commit often; publishing (`scripts/publish.sh`) and pushing to remotes are done by the maintainer.
 

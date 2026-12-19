@@ -227,3 +227,4 @@ docs/tasks
 docs/plans
 docs/proof
 .DS_Store
+/data/

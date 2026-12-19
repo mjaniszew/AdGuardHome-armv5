@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Build the AdGuard Home linux/arm/v5 image.
-# Usage: scripts/build.sh [--version vX.Y.Z|latest] [--tag name:tag]... [--push] [--print-version]
-#   Env: IMAGE (default adguardhome-armv5), ADGUARDHOME_VERSION (default latest)
-#   Without --tag, tags $IMAGE:<version> and $IMAGE:latest. Without --push, loads into local Docker.
+# Usage: scripts/build.sh [--version vX.Y.Z|latest] [--tag name:tag]... [--push] [--no-dist] [--print-version]
+#   Env: IMAGE (default adguardhome-armv5), ADGUARDHOME_VERSION (default latest), DIST_DIR (default ./dist)
+#   Without --tag, tags $IMAGE:<version> and $IMAGE:latest. Without --push, loads into local Docker and
+#   exports DIST_DIR/<basename IMAGE>-<version>.tar (+ .sha256) for manual upload; --no-dist skips that.
 # Refuse to be sourced (`. ./scripts/build.sh`): `set -euo pipefail` and `exit` would leak into, or
 # close, the caller's interactive shell. Works for bash and zsh; must run before `set`.
 if { [ -n "${ZSH_EVAL_CONTEXT:-}" ] && case "$ZSH_EVAL_CONTEXT" in *:file*) true ;; *) false ;; esac; } \
@@ -15,14 +16,16 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 IMAGE="${IMAGE:-adguardhome-armv5}"
 VERSION="${ADGUARDHOME_VERSION:-latest}"
 PLATFORM="linux/arm/v5"
-TAGS=(); OUTPUT="--load"; PRINT_ONLY=0
+DIST_DIR="${DIST_DIR:-$ROOT_DIR/dist}"
+TAGS=(); OUTPUT="--load"; PRINT_ONLY=0; DIST=1
 
-usage() { sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --version) VERSION="$2"; shift 2 ;;
     --tag) TAGS+=("$2"); shift 2 ;;
     --push) OUTPUT="--push"; shift ;;
+    --no-dist) DIST=0; shift ;;
     --print-version) PRINT_ONLY=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "unknown argument: $1" >&2; usage >&2; exit 2 ;;
@@ -45,3 +48,13 @@ echo "Building AdGuard Home $VERSION for $PLATFORM -> ${TAGS[*]}"
 docker buildx build --pull --platform "$PLATFORM" \
   --build-arg "ADGUARDHOME_VERSION=$VERSION" \
   "${args[@]}" "$OUTPUT" "$ROOT_DIR"
+
+# Export the loaded image as a `docker save` tarball (e.g. for MikroTik /container import).
+if [ "$OUTPUT" = "--load" ] && [ "$DIST" = 1 ]; then
+  mkdir -p "$DIST_DIR"
+  tar_name="${IMAGE##*/}-$VERSION.tar"
+  docker save --platform "$PLATFORM" -o "$DIST_DIR/$tar_name" "${TAGS[@]}"
+  if command -v sha256sum >/dev/null 2>&1; then sum=(sha256sum); else sum=(shasum -a 256); fi
+  (cd "$DIST_DIR" && "${sum[@]}" "$tar_name" > "$tar_name.sha256")
+  echo "Exported $DIST_DIR/$tar_name"
+fi

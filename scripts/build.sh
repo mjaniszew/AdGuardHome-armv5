@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Build the AdGuard Home linux/arm/v5 image.
+# Usage: scripts/build.sh [--version vX.Y.Z|latest] [--tag name:tag]... [--push] [--print-version]
+#   Env: IMAGE (default adguardhome-armv5), ADGUARDHOME_VERSION (default latest)
+#   Without --tag, tags $IMAGE:<version> and $IMAGE:latest. Without --push, loads into local Docker.
+set -euo pipefail
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+IMAGE="${IMAGE:-adguardhome-armv5}"
+VERSION="${ADGUARDHOME_VERSION:-latest}"
+PLATFORM="linux/arm/v5"
+TAGS=(); OUTPUT="--load"; PRINT_ONLY=0
+
+usage() { sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//'; }
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --version) VERSION="$2"; shift 2 ;;
+    --tag) TAGS+=("$2"); shift 2 ;;
+    --push) OUTPUT="--push"; shift ;;
+    --print-version) PRINT_ONLY=1; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "unknown argument: $1" >&2; usage >&2; exit 2 ;;
+  esac
+done
+
+if [ "$VERSION" = "latest" ]; then
+  VERSION="$(curl -fsSL https://static.adtidy.org/adguardhome/release/version.json \
+    | sed -n 's/.*"version": *"\(v[^"]*\)".*/\1/p' | head -n1)"
+  [ -n "$VERSION" ] || { echo "could not resolve latest AdGuard Home version" >&2; exit 1; }
+fi
+if [ "$PRINT_ONLY" = 1 ]; then echo "$VERSION"; exit 0; fi
+[ ${#TAGS[@]} -gt 0 ] || TAGS=("$IMAGE:$VERSION" "$IMAGE:latest")
+
+args=(); for t in "${TAGS[@]}"; do args+=(--tag "$t"); done
+echo "Building AdGuard Home $VERSION for $PLATFORM -> ${TAGS[*]}"
+docker buildx build --platform "$PLATFORM" \
+  --build-arg "ADGUARDHOME_VERSION=$VERSION" \
+  "${args[@]}" "$OUTPUT" "$ROOT_DIR"

@@ -4,7 +4,6 @@
 #   Pushes $IMAGE:<resolved version> and (unless --no-latest) $IMAGE:latest.
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-: "${IMAGE:?IMAGE must be set, e.g. IMAGE=docker.io/<user>/adguardhome-armv5}"
 VERSION="${ADGUARDHOME_VERSION:-latest}"; LATEST=1
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -14,6 +13,7 @@ while [ $# -gt 0 ]; do
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
+: "${IMAGE:?IMAGE must be set, e.g. IMAGE=docker.io/<user>/adguardhome-armv5}"
 VERSION="$("$ROOT_DIR/scripts/build.sh" --version "$VERSION" --print-version)"
 tags=(--tag "$IMAGE:$VERSION")
 if [ "$LATEST" = 1 ]; then tags+=(--tag "$IMAGE:latest"); fi

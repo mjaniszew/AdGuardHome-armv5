@@ -3,7 +3,7 @@
 # Usage: tests/run.sh [test_file.sh ...]
 set -u
 cd "$(dirname "$0")"
-order="test_entrypoint.sh test_build.sh test_runtime.sh test_env.sh test_compose.sh test_publish.sh"
+order="test_entrypoint.sh test_scripts.sh test_build.sh test_runtime.sh test_env.sh test_compose.sh test_publish.sh"
 failed=""
 for t in ${*:-$order}; do
   echo "== $t"

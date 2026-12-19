@@ -1,3 +1,4 @@
+| `test_scripts.sh` | `build.sh`/`publish.sh` with a stub `docker`: refuse to be sourced (bash, zsh) without leaking shell options, normal execution (host only, fast) |
 # Development guide
 
 ## Prerequisites
@@ -8,6 +9,8 @@
 - Network access to `github.com` and `static.adtidy.org` during builds.
 
 ## Building
+
+Run the scripts, don't source them (`./scripts/build.sh`, not `. ./scripts/build.sh`): sourcing would apply `set -euo pipefail` to your interactive shell, so the scripts refuse it.
 
 ```bash
 scripts/build.sh                          # latest AdGuard Home -> adguardhome-armv5:<version> + :latest

@@ -3,6 +3,13 @@
 # Usage: scripts/build.sh [--version vX.Y.Z|latest] [--tag name:tag]... [--push] [--print-version]
 #   Env: IMAGE (default adguardhome-armv5), ADGUARDHOME_VERSION (default latest)
 #   Without --tag, tags $IMAGE:<version> and $IMAGE:latest. Without --push, loads into local Docker.
+# Refuse to be sourced (`. ./scripts/build.sh`): `set -euo pipefail` and `exit` would leak into, or
+# close, the caller's interactive shell. Works for bash and zsh; must run before `set`.
+if { [ -n "${ZSH_EVAL_CONTEXT:-}" ] && case "$ZSH_EVAL_CONTEXT" in *:file*) true ;; *) false ;; esac; } \
+  || { [ -n "${BASH_VERSION:-}" ] && [ "${BASH_SOURCE[0]}" != "$0" ]; }; then
+  echo "scripts/build.sh must be executed, not sourced. Run: ./scripts/build.sh $*" >&2
+  return 1
+fi
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 IMAGE="${IMAGE:-adguardhome-armv5}"

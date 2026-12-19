@@ -6,6 +6,7 @@ services:
   adguardhome:
     build:
       context: .
+      pull: true   # always resolve base images per platform (see docs/DEVELOPMENT.md)
       args:
         ADGUARDHOME_VERSION: ${ADGUARDHOME_VERSION:-latest}
     image: adguardhome-armv5:dev

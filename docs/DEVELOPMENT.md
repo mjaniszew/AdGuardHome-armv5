@@ -20,11 +20,13 @@ IMAGE=my/adguardhome-armv5 scripts/build.sh
 Plain Docker works too (the Dockerfile resolves `latest` itself):
 
 ```bash
-docker buildx build --platform linux/arm/v5 --load -t adguardhome-armv5:dev .
-docker buildx build --platform linux/arm/v5 --build-arg ADGUARDHOME_VERSION=v1.0.2 --load -t adguardhome-armv5:v1.0.2 .
+docker buildx build --pull --platform linux/arm/v5 --load -t adguardhome-armv5:dev .
+docker buildx build --pull --platform linux/arm/v5 --build-arg ADGUARDHOME_VERSION=v1.0.2 --load -t adguardhome-armv5:v1.0.2 .
 ```
 
 Every build downloads `version.json`; when a new AdGuard Home release appears, the download/verify layers are rebuilt automatically.
+
+Always pass `--pull` (the scripts and `compose.yaml` do). See [Troubleshooting](#troubleshooting).
 
 ## Running locally
 
@@ -88,3 +90,18 @@ docker save --platform linux/arm/v5 -o adguardhome-armv5.tar adguardhome-armv5:l
 ```
 
 Then upload the tar to the router, define mounts for `/opt/adguardhome/work` and `/opt/adguardhome/conf`, optional envs (`AGH_LOG_LEVEL`, `TZ`), and add the container. Refer to MikroTik's current container documentation (https://help.mikrotik.com/docs/display/ROS/Container) for the exact RouterOS commands for your version. Make sure the router's storage (ideally external disk) has room for the ~40 MB image plus AdGuard Home data.
+
+## Troubleshooting
+
+### `InvalidBaseImagePlatform: Base image debian:trixie-slim was pulled with platform "linux/arm/v5", expected "linux/arm64"`
+
+Docker's classic image store (`overlay2`) keeps **one platform per tag**. If `debian:trixie-slim` was ever pulled or run for another platform (e.g. `docker run --platform linux/arm/v5 debian:trixie-slim`), the local tag points at that foreign-arch image. The Dockerfile's `fetch` stage runs on the build host's platform (`--platform=$BUILDPLATFORM`), so a build without `--pull` reuses the foreign image and runs that stage under emulation. The resulting image is still correct (the stage only produces architecture-neutral files), just slower to build.
+
+- `scripts/build.sh` and `compose.yaml` always build with `--pull` / `pull: true`, so the correct native base image is used.
+- BuildKit's lint check looks at the local tag's metadata, so the warning can still be printed while the foreign-arch tag exists locally. Clear it with:
+
+  ```bash
+  docker pull debian:trixie-slim        # re-tag the native platform locally
+  ```
+
+- Permanent fix: enable Docker Desktop's containerd image store (Settings → General → *Use containerd for pulling and storing images*), which stores multiple platforms per tag.

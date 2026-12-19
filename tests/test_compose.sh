@@ -11,6 +11,7 @@ trap 'docker compose down -v >/dev/null 2>&1; rm -rf "$AGH_DATA_DIR"' EXIT
 assert_success docker compose config -q
 cfg="$(docker compose config)"
 assert_contains "$cfg" "linux/arm/v5" "compose targets arm/v5"
+assert_contains "$cfg" "pull: true" "compose build always pulls base images"
 docker compose up -d --build > "$PROOF_DIR/compose-up.log" 2>&1
 assert_eq "$?" "0" "compose up"
 if wait_http "http://127.0.0.1:13000/control/install/get_addresses" 120; then pass "wizard via compose"; else fail "wizard via compose"; fi

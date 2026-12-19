@@ -32,6 +32,9 @@ if [ "$PRINT_ONLY" = 1 ]; then echo "$VERSION"; exit 0; fi
 
 args=(); for t in "${TAGS[@]}"; do args+=(--tag "$t"); done
 echo "Building AdGuard Home $VERSION for $PLATFORM -> ${TAGS[*]}"
-docker buildx build --platform "$PLATFORM" \
+# --pull: resolve base images from the registry per stage platform. With the classic image store a
+# local tag holds a single platform (e.g. an arm/v5 debian:trixie-slim after `docker run --platform
+# linux/arm/v5 debian:trixie-slim`), which would otherwise be reused for the native fetch stage.
+docker buildx build --pull --platform "$PLATFORM" \
   --build-arg "ADGUARDHOME_VERSION=$VERSION" \
   "${args[@]}" "$OUTPUT" "$ROOT_DIR"

@@ -7,6 +7,15 @@ LATEST="$("$ROOT_DIR/scripts/build.sh" --print-version)"
 case "$LATEST" in v[0-9]*.[0-9]*.[0-9]*) pass "default (latest) -> $LATEST" ;; *) fail "latest resolution ($LATEST)" ;; esac
 assert_eq "$("$ROOT_DIR/scripts/build.sh" --version latest --print-version)" "$LATEST" "--version latest same as default"
 
+echo "-- build.sh always pulls base images (stub docker records args)"
+# Classic image store keeps one platform per tag; without --pull a foreign-arch local base image
+# (e.g. arm/v5 debian:trixie-slim) would be reused for the native fetch stage.
+STUB="$(mktemp -d)"
+printf '#!/bin/sh\necho "$*" >> "$STUB_LOG"\n' > "$STUB/docker"; chmod +x "$STUB/docker"
+STUB_LOG="$STUB/log" PATH="$STUB:$PATH" "$ROOT_DIR/scripts/build.sh" --version v1.0.2 --tag x:y >/dev/null
+assert_contains "$(cat "$STUB/log")" "buildx build --pull --platform linux/arm/v5" "build.sh passes --pull"
+rm -rf "$STUB"
+
 echo "-- build default (latest) version"
 "$ROOT_DIR/scripts/build.sh" --tag "$TEST_IMAGE" > "$PROOF_DIR/build.log" 2>&1
 assert_eq "$?" "0" "build.sh succeeds (log: docs/proof/build.log)"

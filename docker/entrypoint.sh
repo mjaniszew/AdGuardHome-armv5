@@ -17,7 +17,9 @@ case "$level" in
   *) echo "entrypoint: invalid AGH_LOG_LEVEL '$AGH_LOG_LEVEL' (allowed: info, debug)" >&2; exit 1 ;;
 esac
 
-mkdir -p "$AGH_WORK_DIR" "$AGH_CONF_DIR"
+# Missing dirs are created private (0700), as AdGuard Home's permission check expects.
+# Existing (e.g. bind-mounted) dirs are left untouched.
+(umask 077 && mkdir -p "$AGH_WORK_DIR" "$AGH_CONF_DIR")
 
 # Rebuild positional params: fixed flags first, then user-supplied args.
 set -- -c "$AGH_CONF_DIR/AdGuardHome.yaml" -w "$AGH_WORK_DIR" ${verbose:+"$verbose"} "$@"

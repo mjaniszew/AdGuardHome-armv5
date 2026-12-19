@@ -1,4 +1,3 @@
-| `test_scripts.sh` | `build.sh`/`publish.sh` with a stub `docker`: refuse to be sourced (bash, zsh) without leaking shell options, normal execution (host only, fast) |
 # Development guide
 
 ## Prerequisites
@@ -65,6 +64,7 @@ tests/run.sh test_entrypoint.sh       # single file
 | File | Covers |
 |---|---|
 | `test_entrypoint.sh` | env → flag mapping, log level validation, dir creation/permissions (host only, fast) |
+| `test_scripts.sh` | `build.sh`/`publish.sh` with a stub `docker`: refuse to be sourced (bash, zsh) without leaking shell options, normal execution (host only, fast) |
 | `test_build.sh` | `scripts/build.sh` default/latest/pinned/invalid versions, platform, image size, plain `docker build`. Builds `adguardhome-armv5:test` used by later tests |
 | `test_runtime.sh` | install wizard API, setup via `/control/install/configure`, authenticated `/control/status`, DNS resolution |
 | `test_env.sh` | custom work/conf dirs, `info`/`debug`/invalid log levels in a real container |
